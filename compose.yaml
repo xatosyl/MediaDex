@@ -1,0 +1,19 @@
+services:
+  mediadex:
+    image: ghcr.io/xatosyl/mediadex:latest
+    # To build locally from source instead of pulling from GHCR, comment out 'image' and uncomment:
+    # build: .
+    container_name: mediadex
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    volumes:
+      - mediadex_data:/app/data
+    environment:
+      TZ: Europe/Berlin
+      # Uncomment both when serving behind an HTTPS reverse proxy:
+      # TRUST_PROXY: "1"
+      # SESSION_COOKIE_SECURE: "1"
+
+volumes:
+  mediadex_data:

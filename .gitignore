@@ -1,0 +1,10 @@
+__pycache__/
+venv/
+.env
+data/
+*.pyc
+.DS_Store
+
+# Local-only: design experiments, user data, downloaded asset
+tmp/
+app/static/covers/

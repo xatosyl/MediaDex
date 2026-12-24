@@ -1,0 +1,885 @@
+{% macro format_options() -%}
+<option value="HDD">{{ _('hdd') }}</option>
+<option value="UHD Blu-ray">{{ _('uhd_bluray') }}</option>
+<option value="Blu-ray">{{ _('bluray') }}</option>
+<option value="DVD">{{ _('dvd') }}</option>
+<option value="VHS">{{ _('vhs') }}</option>
+{%- endmacro %}
+{% macro resolution_options() -%}
+<option value="2160p">2160p (Ultra HD)</option>
+<option value="1080p">1080p (Full HD)</option>
+<option value="720p">720p (HD)</option>
+<option value="SD">SD (DVD/VHS)</option>
+{%- endmacro %}
+{% macro quality_tags(tag_class) -%}
+{% for tag in ['HDR', 'HDR10', 'HDR10+', 'Dolby Vision', 'Dolby Atmos', 'EAC3-5.1', 'EAC3-2.0', 'DTS:X', 'DTS-5.1', 'DTS2.0', 'h264', 'h265', 'Web-DL', 'Blu-ray'] -%}
+<button type="button" data-action="toggle-tag" data-val="{{ tag }}" class="tag-inactive {{ tag_class }} border px-2.5 py-1 rounded-full text-xs font-medium transition">{{ tag }}</button>
+{% endfor -%}
+{%- endmacro %}
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#090d16" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f4f6fa" media="(prefers-color-scheme: light)">
+    <title>{{ _('title') }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('favicon-196.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <meta name="apple-mobile-web-app-title" content="MediaDex">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <script src="{{ asset('js/theme-init.js') }}"></script>
+</head>
+<body class="app-layout preload font-sans antialiased selection:bg-blue-500 selection:text-white">
+
+    <a href="#mainContent" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-blue-600 focus:text-white focus:text-sm focus:font-semibold">
+        {{ _('library') }}
+    </a>
+
+    <nav class="glass sticky top-0 z-50 border-x-0 border-t-0">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 shrink-0">
+                <img src="{{ asset('favicon.svg') }}" alt="" aria-hidden="true" class="w-7 h-7 rounded-md shadow-xs">
+                <h1 class="text-lg font-bold tracking-tight">
+                    <span class="text-slate-900 dark:text-white">Media</span><span class="text-blue-600 dark:text-blue-400">Dex</span>
+                </h1>
+            </div>
+
+            <div class="hidden md:flex items-center gap-1.5 bg-slate-100/80 dark:bg-slate-800/70 p-1 rounded-xl border border-slate-200/70 dark:border-slate-700/60">
+                <button type="button" data-action="quick-type" data-type="movie" class="quick-stat-btn flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700/80 transition">
+                    <span>{{ _('movie_2') }}</span>
+                    <span class="font-semibold text-blue-600 dark:text-blue-400 tabular-nums" data-stat="movies">{{ stats.movies }}</span>
+                </button>
+                <span class="w-px h-3.5 bg-slate-300 dark:bg-slate-700" aria-hidden="true"></span>
+                <button type="button" data-action="quick-type" data-type="series" class="quick-stat-btn flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700/80 transition">
+                    <span>{{ _('series_2') }}</span>
+                    <span class="font-semibold text-blue-600 dark:text-blue-400 tabular-nums" data-stat="series">{{ stats.series }}</span>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <div class="relative">
+                    <button type="button" data-action="toggleLangMenu" aria-haspopup="true" aria-expanded="false" aria-controls="langMenu" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold uppercase text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">
+                        <span>{{ current_lang }}</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 opacity-60 transition-transform duration-200" id="langArrow" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                    <div id="langMenu" class="opacity-0 scale-95 pointer-events-none absolute top-full right-0 mt-2 w-24 surface-panel rounded-xl shadow-xl overflow-hidden flex flex-col z-[100] transform origin-top-right transition-all duration-150 ease-out p-1 gap-0.5">
+                        <a href="/set_language/en" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-center uppercase transition {% if current_lang == 'en' %}bg-blue-600 text-white{% else %}text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">EN</a>
+                        <a href="/set_language/de" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-center uppercase transition {% if current_lang == 'de' %}bg-blue-600 text-white{% else %}text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800{% endif %}">DE</a>
+                    </div>
+                </div>
+
+                <div class="flex items-center bg-slate-200/70 dark:bg-slate-800/80 rounded-xl p-0.5 gap-0.5 border border-slate-200/80 dark:border-slate-700/60" role="group" aria-label="Theme">
+                    <button type="button" data-action="set-theme" data-theme="auto" id="btn-auto" class="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition" title="{{ _('theme_auto') }}" aria-label="{{ _('theme_auto') }}" aria-pressed="false">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 4H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM12 18v3M8 21h8" /></svg>
+                    </button>
+                    <button type="button" data-action="set-theme" data-theme="dark" id="btn-dark" class="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition" title="{{ _('theme_dark') }}" aria-label="{{ _('theme_dark') }}" aria-pressed="false">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+                    </button>
+                    <button type="button" data-action="set-theme" data-theme="light" id="btn-light" class="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition" title="{{ _('theme_light') }}" aria-label="{{ _('theme_light') }}" aria-pressed="false">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                    </button>
+                </div>
+
+                <div class="relative">
+                    <button type="button" data-action="toggleSettingsMenu" aria-haspopup="true" aria-expanded="false" aria-controls="settingsMenu" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 transition" title="{{ _('settings') }}" aria-label="{{ _('settings') }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 transition-transform duration-300" id="settingsGear" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </button>
+                    <div id="settingsMenu" class="opacity-0 scale-95 pointer-events-none absolute top-full right-0 mt-2 w-52 surface-panel rounded-xl shadow-2xl overflow-hidden flex flex-col z-[100] transform origin-top-right transition-all duration-150 ease-out p-1.5 gap-0.5">
+                        <button type="button" data-action="toggle-modal" data-modal="accountModal" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-600 hover:text-white transition w-full text-left">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                            <span>{{ _('account') }}</span>
+                        </button>
+                        <button type="button" data-action="runBulkFix" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-amber-500 hover:text-white transition w-full text-left">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-amber-500" id="bulkFixMenuIcon" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                            <span>{{ _('metadata_check') }}</span>
+                        </button>
+                        <div class="h-px bg-slate-200 dark:bg-slate-700/70 my-1 mx-2"></div>
+                        <button type="button" data-action="toggle-modal" data-modal="backupModal" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-600 hover:text-white transition w-full text-left">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                            <span>{{ _('backup') }}</span>
+                        </button>
+                        <form action="/restore" method="POST" enctype="multipart/form-data" id="restoreForm" class="block w-full">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <label class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-blue-600 hover:text-white cursor-pointer transition w-full text-left">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                                <span>{{ _('restore') }}</span>
+                                <input type="file" name="file" accept=".db,.json" class="hidden" data-action="file-select">
+                            </label>
+                        </form>
+                    </div>
+                </div>
+
+                <form action="/logout" method="POST" class="m-0">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-red-500/10 hover:text-red-500 transition" title="{{ _('logout') }}" aria-label="{{ _('logout') }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <div class="md:hidden flex justify-center items-center gap-3 py-1.5 px-4 text-xs font-medium border-b border-slate-200/70 dark:border-slate-800/80 bg-white/40 dark:bg-slate-900/40">
+        <button type="button" data-action="quick-type" data-type="movie" class="quick-stat-btn flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-slate-600 dark:text-slate-300">
+            <span>{{ _('movie_2') }}</span>
+            <span class="font-semibold text-blue-600 dark:text-blue-400 tabular-nums" data-stat="movies">{{ stats.movies }}</span>
+        </button>
+        <span class="w-px h-3 bg-slate-300 dark:bg-slate-700" aria-hidden="true"></span>
+        <button type="button" data-action="quick-type" data-type="series" class="quick-stat-btn flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-slate-600 dark:text-slate-300">
+            <span>{{ _('series_2') }}</span>
+            <span class="font-semibold text-blue-600 dark:text-blue-400 tabular-nums" data-stat="series">{{ stats.series }}</span>
+        </button>
+    </div>
+
+    <main id="mainContent" class="max-w-7xl mx-auto px-4 sm:px-6 mt-5 sm:mt-6 w-full">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="mb-5 flex flex-col gap-2" role="status" aria-live="polite">
+            {% for category, message in messages %}
+                <div class="px-4 py-3 rounded-xl text-sm font-medium flex items-center justify-center shadow-xs
+                    {% if category == 'error' %}bg-red-500/10 border border-red-500/25 text-red-600 dark:text-red-400
+                    {% elif category == 'success' %}bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-400
+                    {% else %}bg-blue-500/10 border border-blue-500/25 text-blue-700 dark:text-blue-400{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+            </div>
+        {% endif %}
+        {% endwith %}
+
+        <div class="flex flex-col lg:flex-row gap-3 mb-4 items-stretch lg:items-center justify-between">
+            <div class="relative flex-1 lg:max-w-lg">
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                    </svg>
+                </div>
+                <input type="search" id="globalSearch" data-action="search-input" aria-label="{{ _('search_library_placeholder') }}" placeholder="{{ _('search_library_placeholder') }}" class="w-full py-2.5 pl-10 pr-10 rounded-xl input-field border text-sm transition shadow-xs">
+                <button type="button" id="clearSearchBtn" data-action="clearSearch" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-700 dark:hover:text-white opacity-0 pointer-events-none transition-opacity duration-150" aria-label="{{ _('clear_search') }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap justify-between lg:justify-end">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button type="button" data-action="toggleFilterSection" id="filterBtn" aria-expanded="false" aria-controls="filterSection" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 text-slate-700 dark:text-slate-200 hover:border-blue-500/50 hover:text-blue-600 dark:hover:text-blue-400 transition text-sm font-medium shadow-xs">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
+                        <span>{{ _('filter') }}</span>
+                        <span id="activeFilterCount" class="hidden px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-blue-600 text-white tabular-nums leading-none">0</span>
+                    </button>
+
+                    <div id="sortContainer" class="relative hidden">
+                        <button type="button" data-action="toggleSortMenu" id="sortBtn" aria-haspopup="true" aria-expanded="false" aria-controls="sortMenu" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 text-slate-700 dark:text-slate-200 hover:border-blue-500/50 hover:text-blue-600 dark:hover:text-blue-400 transition text-sm font-medium shadow-xs">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+                            </svg>
+                            <span id="sortBtnLabel" class="hidden sm:inline max-w-[10rem] truncate">{{ _('sort') }}</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0 opacity-60 transition-transform duration-200" id="sortArrow" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                            </svg>
+                        </button>
+                        <div id="sortMenu" class="opacity-0 scale-95 pointer-events-none absolute top-full right-0 mt-2 w-56 surface-panel rounded-xl shadow-2xl overflow-hidden z-[100] transform origin-top-right transition-all duration-150 ease-out">
+                            <div class="p-1.5 space-y-0.5 text-sm">
+                                <button type="button" data-action="apply-sort" data-sort-col="" data-sort-dir="" data-sort-label="{{ _('sort') }}" class="sort-option w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition rounded-lg flex items-center justify-between">
+                                    <span>{{ _('sort_newest') }}</span>
+                                </button>
+                                <div class="h-px bg-slate-200 dark:bg-slate-700/70 my-1 mx-2"></div>
+                                <button type="button" data-action="apply-sort" data-sort-col="rating" data-sort-dir="desc" data-sort-label="{{ _('rating_label') }} ↓" class="sort-option w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition rounded-lg flex items-center justify-between">
+                                    <span>{{ _('sort_rating_high') }}</span>
+                                </button>
+                                <button type="button" data-action="apply-sort" data-sort-col="rating" data-sort-dir="asc" data-sort-label="{{ _('rating_label') }} ↑" class="sort-option w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition rounded-lg flex items-center justify-between">
+                                    <span>{{ _('sort_rating_low') }}</span>
+                                </button>
+                                <div class="h-px bg-slate-200 dark:bg-slate-700/70 my-1 mx-2"></div>
+                                <button type="button" data-action="apply-sort" data-sort-col="title" data-sort-dir="asc" data-sort-label="{{ _('sort_title_az') }}" class="sort-option w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition rounded-lg flex items-center justify-between">
+                                    <span>{{ _('sort_title_az') }}</span>
+                                </button>
+                                <button type="button" data-action="apply-sort" data-sort-col="title" data-sort-dir="desc" data-sort-label="{{ _('sort_title_za') }}" class="sort-option w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition rounded-lg flex items-center justify-between">
+                                    <span>{{ _('sort_title_za') }}</span>
+                                </button>
+                                <button type="button" data-action="apply-sort" data-sort-col="year" data-sort-dir="desc" data-sort-label="{{ _('year') }} ↓" class="sort-option w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition rounded-lg flex items-center justify-between">
+                                    <span>{{ _('year') }}: {{ _('sort_year_new_old') }}</span>
+                                </button>
+                                <button type="button" data-action="apply-sort" data-sort-col="year" data-sort-dir="asc" data-sort-label="{{ _('year') }} ↑" class="sort-option w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition rounded-lg flex items-center justify-between">
+                                    <span>{{ _('year') }}: {{ _('sort_year_old_new') }}</span>
+                                </button>
+                                <div class="h-px bg-slate-200 dark:bg-slate-700/70 my-1 mx-2"></div>
+                                <button type="button" data-action="apply-sort" data-sort-col="format" data-sort-dir="asc" data-sort-label="{{ _('medium') }} A–Z" class="sort-option w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition rounded-lg flex items-center justify-between">
+                                    <span>{{ _('medium') }} A–Z</span>
+                                </button>
+                                <button type="button" data-action="apply-sort" data-sort-col="type" data-sort-dir="asc" data-sort-label="{{ _('type') }} A–Z" class="sort-option w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition rounded-lg flex items-center justify-between">
+                                    <span>{{ _('type') }} A–Z</span>
+                                </button>
+                                <button type="button" data-action="apply-sort" data-sort-col="storage_location" data-sort-dir="asc" data-sort-label="{{ _('storage') }} A–Z" class="sort-option w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition rounded-lg flex items-center justify-between">
+                                    <span>{{ _('storage') }} A–Z</span>
+                                </button>
+                                <button type="button" data-action="apply-sort" data-sort-col="note" data-sort-dir="asc" data-sort-label="{{ _('notes') }} A–Z" class="sort-option w-full text-left px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition rounded-lg flex items-center justify-between">
+                                    <span>{{ _('notes') }} A–Z</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" id="selectModeBtn" data-action="toggleSelectMode" aria-pressed="false" class="sm:hidden flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 text-slate-700 dark:text-slate-200 transition text-sm font-medium shadow-xs" title="{{ _('select_mode') }}" aria-label="{{ _('select_mode') }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    </button>
+
+                    <label id="selectAllContainer" class="hidden sm:flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 text-slate-700 dark:text-slate-200 hover:border-blue-500/50 transition cursor-pointer select-none shadow-xs">
+                        <input type="checkbox" id="selectAllCheckbox" data-select-all="grid" class="bulk-checkbox shrink-0">
+                        <span class="hidden md:inline text-sm font-medium">{{ _('select_all') }}</span>
+                    </label>
+
+                    <div class="hidden sm:flex items-center bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 rounded-xl p-1 shadow-xs" role="group" aria-label="View">
+                        <button type="button" data-action="switch-view" data-view="grid" id="viewGrid" class="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition" title="{{ _('view_grid') }}" aria-label="{{ _('view_grid') }}" aria-pressed="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+                        </button>
+                        <button type="button" data-action="switch-view" data-view="list" id="viewList" class="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition" title="{{ _('view_list') }}" aria-label="{{ _('view_list') }}" aria-pressed="false">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="button" data-action="openAddModal" class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white text-sm font-semibold shadow-sm shadow-blue-600/25 transition shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M12 4v16m8-8H4" /></svg>
+                    <span>{{ _('new_btn') }}</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="filterSection" class="expandable-content glass rounded-2xl">
+            <div class="p-4 sm:p-5 grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-4">
+                <div>
+                    <label for="filterType" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('type') }}</label>
+                    <select id="filterType" data-action="apply-filters" class="w-full px-3 py-2 rounded-xl input-field border text-sm transition cursor-pointer">
+                        <option value="all">{{ _('filter_all') }}</option>
+                        <option value="movie">{{ _('movie') }}</option>
+                        <option value="series">{{ _('series') }}</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filterFormat" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('medium') }}</label>
+                    <select id="filterFormat" data-action="apply-filters" class="w-full px-3 py-2 rounded-xl input-field border text-sm transition cursor-pointer">
+                        <option value="all">{{ _('filter_all') }}</option>
+                        {{ format_options() }}
+                    </select>
+                </div>
+                <div>
+                    <label for="filterStorage" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('storage') }}</label>
+                    <select id="filterStorage" data-action="apply-filters" class="w-full px-3 py-2 rounded-xl input-field border text-sm transition cursor-pointer">
+                        <option value="all">{{ _('filter_all') }}</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filterQuality" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('quality') }}</label>
+                    <select id="filterQuality" data-action="apply-filters" class="w-full px-3 py-2 rounded-xl input-field border text-sm transition cursor-pointer">
+                        <option value="all">{{ _('filter_all') }}</option>
+                        <option value="2160p">2160p</option>
+                        <option value="1080p">1080p</option>
+                        <option value="720p">720p</option>
+                        <option value="SD">SD</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filterHdr" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('filter_hdr') }}</label>
+                    <select id="filterHdr" data-action="apply-filters" class="w-full px-3 py-2 rounded-xl input-field border text-sm transition cursor-pointer">
+                        <option value="all">{{ _('filter_all') }}</option>
+                        <option value="any">{{ _('hdr_any') }}</option>
+                        <option value="dv">Dolby Vision</option>
+                        <option value="hdr10">HDR10</option>
+                        <option value="hdr10plus">HDR10+</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filterAudio" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('filter_audio') }}</label>
+                    <select id="filterAudio" data-action="apply-filters" class="w-full px-3 py-2 rounded-xl input-field border text-sm transition cursor-pointer">
+                        <option value="all">{{ _('filter_all') }}</option>
+                        <option value="atmos">Dolby Atmos</option>
+                        <option value="dts">DTS</option>
+                        <option value="ddp">Dolby Digital Plus</option>
+                        <option value="dd">Dolby Digital</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filterYear" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('year') }}</label>
+                    <input type="text" id="filterYear" inputmode="numeric" data-action="apply-filters" placeholder="{{ _('year_placeholder') }}" class="w-full px-3 py-2 rounded-xl input-field border text-sm transition">
+                </div>
+                <div class="flex flex-col justify-end gap-2.5">
+                    <label for="filterDuplicates" class="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+                        <input type="checkbox" id="filterDuplicates" data-action="apply-filters" class="accent-blue-600 w-4 h-4 rounded-sm cursor-pointer">
+                        <span>{{ _('only_duplicates') }}</span>
+                    </label>
+                    <button type="button" data-action="resetFilters" class="w-full py-2 px-3 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition">
+                        {{ _('reset') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="activeFiltersBar" class="hidden flex flex-wrap items-center gap-2 mb-4" aria-live="polite"></div>
+
+        <datalist id="storageOptions"></datalist>
+
+        <div id="gridView" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5 transition-opacity duration-200"></div>
+
+        <div id="listView" class="hidden overflow-x-auto rounded-2xl shadow-sm border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900/70 transition-opacity duration-200">
+            <table class="w-full text-left text-sm">
+                <thead class="table-header text-xs font-semibold border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                        <th class="py-3 pl-4 pr-2 w-px"><input type="checkbox" class="bulk-checkbox" data-select-all="list" aria-label="{{ _('select_all') }}"></th>
+                        <th class="py-3 px-2 w-px whitespace-nowrap">{{ _('cover_header') }}</th>
+                        <th class="py-3 px-3 min-w-[180px] sortable-header whitespace-nowrap" data-sort="title" tabindex="0" aria-sort="none">
+                            <span class="inline-flex items-center gap-1">{{ _('label_title') }}<svg class="sort-icon w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></span>
+                        </th>
+                        <th class="py-3 px-3 w-px sortable-header whitespace-nowrap" data-sort="year" tabindex="0" aria-sort="none">
+                            <span class="inline-flex items-center gap-1">{{ _('year') }}<svg class="sort-icon w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></span>
+                        </th>
+                        <th class="py-3 px-3 w-px sortable-header whitespace-nowrap" data-sort="rating" tabindex="0" aria-sort="none">
+                            <span class="inline-flex items-center gap-1">{{ _('rating_label') }}<svg class="sort-icon w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></span>
+                        </th>
+                        <th class="py-3 px-3 w-px sortable-header whitespace-nowrap" data-sort="format" tabindex="0" aria-sort="none">
+                            <span class="inline-flex items-center gap-1">{{ _('medium') }}<svg class="sort-icon w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></span>
+                        </th>
+                        <th class="py-3 px-3 w-px sortable-header whitespace-nowrap" data-sort="type" tabindex="0" aria-sort="none">
+                            <span class="inline-flex items-center gap-1">{{ _('type') }}<svg class="sort-icon w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></span>
+                        </th>
+                        <th class="py-3 px-3 min-w-[240px] sortable-header whitespace-nowrap" data-sort="quality" tabindex="0" aria-sort="none">
+                            <span class="inline-flex items-center gap-1">{{ _('quality') }}<svg class="sort-icon w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></span>
+                        </th>
+                        <th class="py-3 px-3 w-px sortable-header whitespace-nowrap" data-sort="storage_location" tabindex="0" aria-sort="none">
+                            <span class="inline-flex items-center gap-1">{{ _('storage') }}<svg class="sort-icon w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></span>
+                        </th>
+                        <th class="py-3 px-3 w-px max-w-[140px] sortable-header whitespace-nowrap" data-sort="note" tabindex="0" aria-sort="none">
+                            <span class="inline-flex items-center gap-1">{{ _('notes') }}<svg class="sort-icon w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></span>
+                        </th>
+                        <th class="py-3 pl-3 pr-4 w-px whitespace-nowrap text-right">{{ _('action') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200/80 dark:divide-slate-800"></tbody>
+            </table>
+        </div>
+
+        <div id="emptyState" class="hidden text-center py-20 px-4">
+            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-slate-200/70 dark:bg-slate-800/80 flex items-center justify-center text-slate-400 dark:text-slate-500">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" />
+                </svg>
+            </div>
+            <p class="text-base font-semibold text-slate-700 dark:text-slate-200">{{ _('no_entries') }}</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">{{ _('no_entries_hint') }}</p>
+        </div>
+
+        <div id="paginationControls" class="flex justify-center items-center gap-4 mt-6 text-sm"></div>
+    </main>
+
+    <footer class="text-center py-6 text-xs text-slate-500 mt-6">
+        <div class="flex items-center justify-center gap-3">
+            <span>{{ _('copyright') }}</span>
+            <span class="h-3 w-px bg-slate-300 dark:bg-slate-700" aria-hidden="true"></span>
+            <span class="font-mono">{{ _('version_label') }} {{ version }}</span>
+        </div>
+    </footer>
+
+    <div id="bulkActionToolbar" class="fixed bottom-6 left-1/2 z-50" role="region" aria-label="{{ _('bulk_edit_title') }}">
+        <div class="glass rounded-full px-3 py-2 shadow-2xl flex items-center gap-2 border border-slate-200/80 dark:border-slate-700/80">
+            <span id="bulkSelectedCount" class="text-xs font-semibold text-slate-700 dark:text-slate-200 px-2.5 tabular-nums whitespace-nowrap">0</span>
+            <span class="w-px h-5 bg-slate-200 dark:bg-slate-700" aria-hidden="true"></span>
+            <button type="button" data-action="openBulkEditModal" id="bulkEditBtn" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shadow-sm transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                <span class="hidden sm:inline">{{ _('edit') }}</span>
+            </button>
+            <button type="button" data-action="deleteSelected" id="bulkDeleteBtn" class="bg-red-600 hover:bg-red-500 text-white font-semibold px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 shadow-sm transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                <span class="hidden sm:inline">{{ _('delete') }}</span>
+            </button>
+            <button type="button" data-action="clearSelection" class="p-2 rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-200/80 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition" title="{{ _('clear_selection') }}" aria-label="{{ _('clear_selection') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+        </div>
+    </div>
+
+    <div id="addModal" role="dialog" aria-labelledby="addModalTitle" aria-hidden="true" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 modal-closed">
+        <div class="absolute inset-0 bg-slate-950/65 backdrop-blur-xs modal-overlay" data-action="toggle-modal" data-modal="addModal"></div>
+        <div class="surface-panel w-full max-w-4xl rounded-2xl p-5 sm:p-7 shadow-2xl relative modal-content max-h-[88vh] overflow-y-auto">
+            <button type="button" data-action="toggle-modal" data-modal="addModal" class="absolute top-4 right-4 z-10 p-2 rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition" aria-label="{{ _('close') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+
+            <h2 id="addModalTitle" class="text-lg font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2.5 pr-10">
+                <span class="w-8 h-8 rounded-xl bg-blue-600/15 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4" /></svg>
+                </span>
+                <span>{{ _('new_title') }}</span>
+            </h2>
+
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8">
+                <form action="/add" method="POST" class="lg:col-span-3 space-y-5" id="addForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="md:col-span-1">
+                            <label for="finalType" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('art_label') }}</label>
+                            <select name="type" id="finalType" data-action="type-change" class="w-full px-3 py-2.5 rounded-xl input-field border text-sm font-medium transition cursor-pointer">
+                                <option value="movie">{{ _('movie') }}</option>
+                                <option value="series">{{ _('series') }}</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-3 relative">
+                            <label for="searchTitle" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('api_search_label') }}</label>
+                            <input type="text" id="searchTitle" required data-action="live-search" autocomplete="off" placeholder="{{ _('tmdb_title_placeholder') }}" class="w-full px-3.5 py-2.5 rounded-xl input-field border text-sm transition">
+                            <div id="searchResults" class="absolute z-30 w-full mt-1.5 hidden surface-panel rounded-xl shadow-2xl max-h-64 overflow-y-auto p-1"></div>
+                        </div>
+                    </div>
+
+                    <div id="seasonWrapper" class="hidden">
+                        <label for="addSeasonInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('season') }}</label>
+                        <input type="text" id="addSeasonInput" name="season" placeholder="{{ _('season_placeholder') }}" class="w-full px-3.5 py-2.5 rounded-xl input-field border font-mono text-sm transition">
+                    </div>
+
+                    <input type="hidden" name="title" id="finalTitle">
+                    <input type="hidden" name="cover_url" id="finalCover">
+                    <input type="hidden" name="description" id="finalDesc">
+                    <input type="hidden" name="year" id="finalYear">
+                    <input type="hidden" name="quality" id="finalQuality">
+                    <input type="hidden" name="rating" id="finalRating" value="0">
+                    <input type="hidden" name="tmdb_id" id="finalTmdbId">
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="md:col-span-1">
+                            <label for="addFormatSelect" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('medium') }}</label>
+                            <select name="format" id="addFormatSelect" class="w-full px-3 py-2.5 rounded-xl input-field border text-sm transition cursor-pointer">
+                                {{ format_options() }}
+                            </select>
+                        </div>
+                        <div class="md:col-span-3">
+                            <label for="addStorageInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('storage') }}</label>
+                            <input type="text" id="addStorageInput" name="storage_location" list="storageOptions" autocomplete="off" placeholder="{{ _('storage_placeholder') }}" class="w-full px-3.5 py-2.5 rounded-xl input-field border text-sm transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="addNoteInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('notes_optional') }}</label>
+                        <input type="text" id="addNoteInput" name="note" placeholder="…" class="w-full px-3.5 py-2.5 rounded-xl input-field border text-sm transition">
+                    </div>
+
+                    <div class="border border-slate-200 dark:border-slate-700/70 rounded-xl p-3.5 bg-slate-50/80 dark:bg-slate-900/50">
+                        <label for="resSelect" class="block text-xs font-semibold text-blue-600 dark:text-blue-400 mb-2.5">{{ _('features') }}</label>
+                        <div class="flex flex-col md:flex-row gap-3.5">
+                            <div class="w-full md:w-1/3">
+                                <select id="resSelect" class="w-full px-3 py-2 rounded-xl input-field border text-sm font-semibold cursor-pointer">
+                                    {{ resolution_options() }}
+                                </select>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5 items-center w-full md:w-2/3">
+                                {{ quality_tags('add-tag') }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-2.5 pt-2">
+                        <button type="button" data-action="toggle-modal" data-modal="addModal" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition">
+                            {{ _('cancel') }}
+                        </button>
+                        <button type="submit" id="addSubmitBtn" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white text-sm font-semibold shadow-sm shadow-blue-600/25 transition">
+                            {{ _('save_db') }}
+                        </button>
+                    </div>
+                </form>
+
+                <div class="hidden lg:flex flex-col items-center justify-start bg-slate-100/80 dark:bg-slate-900/60 rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 h-fit self-start">
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-3">{{ _('preview') }}</p>
+                    <img id="previewImage" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iNDUwIiB2aWV3Qm94PSIwIDAgMzAwIDQ1MCIgZmlsbD0iIzMzNDE1NSI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iIzFlMjkzYiIvPjwvc3ZnPg==" class="cover-img w-full rounded-lg shadow-lg object-cover aspect-[2/3] bg-slate-800">
+                    <p id="previewTitle" class="mt-3.5 font-semibold text-sm text-center text-slate-900 dark:text-white leading-snug"></p>
+                    <p id="previewYear" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="backupModal" role="dialog" aria-labelledby="backupModalTitle" aria-hidden="true" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 modal-closed">
+        <div class="absolute inset-0 bg-slate-950/65 backdrop-blur-xs modal-overlay" data-action="toggle-modal" data-modal="backupModal"></div>
+        <div class="surface-panel w-full max-w-md rounded-2xl p-6 sm:p-7 shadow-2xl relative modal-content">
+            <button type="button" data-action="toggle-modal" data-modal="backupModal" class="absolute top-4 right-4 p-2 rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition" aria-label="{{ _('close') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+            <h2 id="backupModalTitle" class="text-lg font-bold text-slate-900 dark:text-white mb-2 pr-8">{{ _('backup_modal_title') }}</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">{{ _('backup_modal_info') }}</p>
+            <div class="grid grid-cols-1 gap-3">
+                <a href="/backup" class="flex items-center justify-between p-4 rounded-xl bg-blue-500/5 hover:bg-blue-500/10 border border-blue-500/20 hover:border-blue-500/50 transition group">
+                    <div class="flex items-center gap-3">
+                        <div class="p-2.5 bg-blue-600 text-white rounded-xl shadow-xs">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" /></svg>
+                        </div>
+                        <span class="font-semibold text-sm text-slate-900 dark:text-white">{{ _('btn_db_download') }}</span>
+                    </div>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 text-slate-400 group-hover:text-blue-500 group-hover:translate-x-0.5 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+                </a>
+                <a href="/export_json" class="flex items-center justify-between p-4 rounded-xl bg-emerald-500/5 hover:bg-emerald-500/10 border border-emerald-500/20 hover:border-emerald-500/50 transition group">
+                    <div class="flex items-center gap-3">
+                        <div class="p-2.5 bg-emerald-600 text-white rounded-xl shadow-xs">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16m-7 6h7" /></svg>
+                        </div>
+                        <span class="font-semibold text-sm text-slate-900 dark:text-white">{{ _('btn_json_download') }}</span>
+                    </div>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 text-slate-400 group-hover:text-emerald-500 group-hover:translate-x-0.5 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div id="accountModal" role="dialog" aria-labelledby="accountModalTitle" aria-hidden="true" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 modal-closed">
+        <div class="absolute inset-0 bg-slate-950/65 backdrop-blur-xs modal-overlay" data-action="toggle-modal" data-modal="accountModal"></div>
+        <div class="surface-panel w-full max-w-md rounded-2xl p-6 sm:p-7 shadow-2xl relative modal-content max-h-[88vh] overflow-y-auto">
+            <button type="button" data-action="toggle-modal" data-modal="accountModal" class="absolute top-4 right-4 p-2 rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition" aria-label="{{ _('close') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+            <h2 id="accountModalTitle" class="text-lg font-bold text-slate-900 dark:text-white mb-5 pr-8">{{ _('account_settings') }}</h2>
+            <form action="/update_account" method="POST" id="accountForm" class="space-y-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="bg-red-500/5 p-4 rounded-xl border border-red-500/20">
+                    <label for="accountCurrentPass" class="block text-xs font-semibold text-red-600 dark:text-red-400 mb-1.5">{{ _('current_password_required') }}</label>
+                    <input type="password" id="accountCurrentPass" name="current_password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl input-field border text-sm transition">
+                </div>
+
+                <div>
+                    <label for="accountApiInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('api_key_label') }}</label>
+                    <div class="flex gap-2">
+                        <div class="relative flex-1">
+                            <input type="password" id="accountApiInput" name="api_key" value="{{ current_api_key }}" spellcheck="false" autocomplete="off" placeholder="API Key…" class="w-full px-3.5 py-2.5 pr-10 rounded-xl input-field border font-mono text-sm transition">
+                            <button type="button" id="toggleAccountApiVisibilityBtn" data-action="toggleAccountApiVisibility" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-blue-500 hover:bg-blue-500/10 transition" title="{{ _('show_api_key') }}" aria-label="{{ _('show_api_key') }}">
+                                <svg id="accountApiEyeOpen" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                                <svg id="accountApiEyeClosed" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.477 0-8.268-2.943-9.542-7a9.964 9.964 0 012.543-4.162m3.126-2.144A9.956 9.956 0 0112 5c4.478 0 8.268 2.943 9.542 7a9.966 9.966 0 01-4.104 5.278M15 12a3 3 0 00-4.134-2.78M9.88 9.88A3 3 0 0014.12 14.12" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3l18 18" /></svg>
+                            </button>
+                        </div>
+                        <button type="button" data-action="testAccountApiKey" id="testAccountApiBtn" class="px-3.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/25 hover:bg-blue-600 hover:text-white transition whitespace-nowrap text-xs font-semibold">
+                            <span id="accountBtnText">{{ _('test_api_btn') }}</span>
+                            <span id="accountBtnIcon" class="hidden animate-spin ml-1">⟳</span>
+                        </button>
+                    </div>
+                    <div id="accountApiFeedback" aria-live="polite" class="hidden mt-1.5 text-xs font-medium"></div>
+                </div>
+
+                <div class="h-px bg-slate-200 dark:bg-slate-800"></div>
+
+                <div>
+                    <label for="importTokenInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('label_import_token') }}</label>
+                    <div class="relative">
+                        <input type="password" id="importTokenInput" value="{{ current_import_token or '' }}" readonly spellcheck="false" placeholder="{{ _('msg_token_none') }}" class="w-full px-3.5 py-2.5 pr-10 rounded-xl input-field border font-mono text-sm transition">
+                        <button type="button" id="toggleImportTokenVisibilityBtn" data-action="toggleImportTokenVisibility" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-blue-500 hover:bg-blue-500/10 transition" title="{{ _('show_token') }}" aria-label="{{ _('show_token') }}">
+                            <svg id="importTokenEyeOpen" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                            <svg id="importTokenEyeClosed" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.477 0-8.268-2.943-9.542-7a9.964 9.964 0 012.543-4.162m3.126-2.144A9.956 9.956 0 0112 5c4.478 0 8.268 2.943 9.542 7a9.966 9.966 0 01-4.104 5.278M15 12a3 3 0 00-4.134-2.78M9.88 9.88A3 3 0 0014.12 14.12" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3l18 18" /></svg>
+                        </button>
+                    </div>
+                    <div id="importTokenFeedback" aria-live="polite" class="hidden mt-1.5 text-xs font-medium"></div>
+                    <div class="flex gap-2 mt-2.5">
+                        <button type="button" data-action="generateImportToken" class="flex-1 px-3 py-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/25 hover:bg-blue-600 hover:text-white transition text-xs font-semibold">{{ _('btn_generate_token') }}</button>
+                        <button type="button" data-action="clearImportToken" class="px-3.5 py-2 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25 hover:bg-red-600 hover:text-white transition text-xs font-semibold">{{ _('btn_clear_token') }}</button>
+                    </div>
+                </div>
+
+                <div class="h-px bg-slate-200 dark:bg-slate-800"></div>
+
+                <div>
+                    <label for="newPass" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('new_password') }}</label>
+                    <input type="password" name="new_password" id="newPass" autocomplete="new-password" placeholder="{{ _('leave_empty_to_keep') }}" class="w-full px-3.5 py-2.5 rounded-xl input-field border text-sm transition">
+                </div>
+                <div>
+                    <label for="confirmPass" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('confirm_password') }}</label>
+                    <input type="password" name="confirm_password" id="confirmPass" autocomplete="new-password" placeholder="{{ _('confirm_password') }}" class="w-full px-3.5 py-2.5 rounded-xl input-field border text-sm transition">
+                </div>
+
+                <button type="submit" class="w-full mt-2 bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white font-semibold py-2.5 rounded-xl shadow-sm shadow-blue-600/25 text-sm transition">{{ _('update_account') }}</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="detailModal" role="dialog" aria-labelledby="detailTitle" aria-hidden="true" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 modal-closed">
+        <div class="absolute inset-0 bg-slate-950/70 backdrop-blur-xs modal-overlay" data-action="toggle-modal" data-modal="detailModal"></div>
+
+        <div class="surface-panel w-full max-w-4xl rounded-2xl overflow-hidden shadow-2xl relative modal-content flex flex-col md:flex-row max-h-[88vh]">
+            <button type="button" data-action="toggle-modal" data-modal="detailModal" class="absolute top-3.5 right-3.5 z-50 p-2 rounded-full bg-black/50 hover:bg-black/70 md:bg-slate-100 md:hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 text-white md:text-slate-600 dark:text-slate-200 backdrop-blur-md transition shadow-xs border border-white/15 md:border-slate-200 dark:border-slate-700" aria-label="{{ _('close') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+
+            <div class="w-full md:w-[290px] h-64 md:h-auto bg-slate-950 relative shrink-0">
+                <img id="detailCover" src="" alt="" class="cover-img w-full h-full object-cover">
+                <div class="absolute inset-0 poster-scrim"></div>
+                <div id="detailRatingBadge" class="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-full bg-black/70 border text-white font-bold text-xs shadow-lg hidden items-center gap-1 tabular-nums"></div>
+                <div class="absolute bottom-3.5 left-3.5 flex items-center gap-2">
+                    <span id="detailType" class="px-2.5 py-1 bg-blue-600 text-white text-xs font-semibold rounded-lg shadow-xs"></span>
+                    <span id="detailSeasonBadge" class="hidden px-2.5 py-1 bg-amber-500/95 text-slate-950 text-xs font-bold rounded-lg shadow-xs"></span>
+                </div>
+            </div>
+
+            <div class="flex-1 p-5 sm:p-7 overflow-y-auto flex flex-col">
+                <h2 id="detailTitle" class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-tight pr-10"></h2>
+
+                <div class="flex flex-wrap items-center gap-2.5 mt-2.5 mb-5 text-sm">
+                    <span id="detailYear" class="text-slate-500 dark:text-slate-400 font-mono tabular-nums"></span>
+                    <span class="w-1 h-1 bg-slate-400 rounded-full" aria-hidden="true"></span>
+                    <span id="detailFormat" class="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-semibold text-xs"></span>
+                    <span id="detailStorageSep" class="w-1 h-1 bg-slate-400 rounded-full" aria-hidden="true"></span>
+                    <span id="detailStorage" class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold text-xs"></span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 mb-6">
+                    <button type="button" id="detailTrailerBtn" data-action="openTrailerModal" class="hidden inline-flex items-center gap-1.5 bg-red-600 hover:bg-red-500 text-white font-semibold py-2 px-3.5 rounded-xl text-xs transition shadow-xs">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.5v17l14-8.5z"/></svg>
+                        <span>{{ _('play_trailer') }}</span>
+                    </button>
+                    <button type="button" data-action="detail-edit" class="inline-flex items-center gap-1.5 bg-blue-600/10 hover:bg-blue-600 text-blue-600 dark:text-blue-400 hover:text-white border border-blue-600/20 font-semibold py-2 px-3.5 rounded-xl text-xs transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                        <span>{{ _('edit') }}</span>
+                    </button>
+                    <button type="button" id="detailFixBtn" data-action="detail-fix" class="inline-flex items-center gap-1.5 bg-amber-500/10 hover:bg-amber-500 text-amber-600 dark:text-amber-400 hover:text-white border border-amber-500/25 font-semibold py-2 px-3.5 rounded-xl text-xs transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                        <span>Auto-Fix</span>
+                    </button>
+                    <button type="button" data-action="detail-delete" class="inline-flex items-center gap-1.5 bg-red-500/10 hover:bg-red-600 text-red-600 dark:text-red-400 hover:text-white border border-red-500/25 font-semibold py-2 px-3.5 rounded-xl text-xs transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                        <span>{{ _('delete') }}</span>
+                    </button>
+                </div>
+
+                <div class="mb-6">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">{{ _('description') }}</h3>
+                    <p id="detailDesc" class="text-slate-600 dark:text-slate-300 leading-relaxed text-sm"></p>
+                </div>
+
+                <div id="detailCastContainer" class="mb-6 hidden">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">{{ _('cast_label') }}</h3>
+                    <div id="detailCast" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div class="border-t border-slate-200 dark:border-slate-800 pt-5">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">{{ _('quality') }}</h3>
+                    <div id="detailQuality" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div id="detailNoteContainer" class="mt-5 p-4 bg-amber-500/10 rounded-xl border border-amber-500/25 hidden">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400 mb-1">{{ _('notes') }}</h3>
+                    <p id="detailNote" class="text-sm text-slate-700 dark:text-slate-200"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="trailerModal" role="dialog" aria-labelledby="trailerModalTitle" aria-hidden="true" class="fixed inset-0 z-[75] hidden flex items-center justify-center p-4 modal-closed">
+        <div class="absolute inset-0 bg-black/85 backdrop-blur-xs modal-overlay" data-action="toggle-modal" data-modal="trailerModal"></div>
+        <div class="relative w-full max-w-4xl aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl modal-content">
+            <h2 id="trailerModalTitle" class="sr-only">{{ _('play_trailer') }}</h2>
+            <button type="button" data-action="toggle-modal" data-modal="trailerModal" class="absolute top-3 right-3 z-10 p-2 rounded-full bg-black/65 hover:bg-black/85 text-white transition border border-white/20" aria-label="{{ _('close') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+            <iframe id="trailerFrame" title="{{ _('play_trailer') }}" class="w-full h-full" frameborder="0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
+        </div>
+    </div>
+
+    <div id="editModal" role="dialog" aria-labelledby="editModalTitle" aria-hidden="true" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 modal-closed">
+        <div class="absolute inset-0 bg-slate-950/65 backdrop-blur-xs modal-overlay" data-action="toggle-modal" data-modal="editModal"></div>
+
+        <div class="surface-panel w-full max-w-4xl rounded-2xl p-5 sm:p-7 shadow-2xl relative modal-content max-h-[88vh] overflow-y-auto">
+            <button type="button" data-action="toggle-modal" data-modal="editModal" class="absolute top-4 right-4 z-10 p-2 rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition" aria-label="{{ _('close') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+
+            <h2 id="editModalTitle" class="text-lg font-bold mb-6 text-slate-900 dark:text-white flex items-center gap-2.5 pr-10">
+                <span class="w-8 h-8 rounded-xl bg-blue-600/15 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                </span>
+                <span>{{ _('edit_entry') }}</span>
+            </h2>
+
+            <form id="editForm" class="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8">
+                <div class="lg:col-span-3 space-y-4">
+                    <div class="flex gap-4">
+                        <div class="w-2/3 relative">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="editTitleInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400">{{ _('label_title') }}</label>
+                                <button type="button" data-action="openTmdbSearch" class="text-xs font-semibold text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300 flex items-center gap-1 transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" /></svg>
+                                    <span>{{ _('tmdb_search_btn') }}</span>
+                                </button>
+                            </div>
+                            <input type="text" name="title" id="editTitleInput" required class="w-full px-3.5 py-2.5 rounded-xl input-field border text-sm font-semibold transition">
+                            <div id="tmdbSearchDropdown" class="opacity-0 scale-95 pointer-events-none absolute z-50 w-full mt-1.5 surface-panel rounded-xl shadow-2xl max-h-60 overflow-y-auto transition-all duration-150 ease-out origin-top">
+                                <div class="px-3 py-2 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center sticky top-0 bg-white dark:bg-slate-900 z-10">
+                                    <span class="text-xs font-semibold text-slate-500">{{ _('tmdb_search_results') }}</span>
+                                    <button type="button" data-action="closeTmdbSearch" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-0.5 rounded-md" aria-label="{{ _('close') }}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                                    </button>
+                                </div>
+                                <div id="tmdbSearchResults" class="p-1"></div>
+                            </div>
+                        </div>
+                        <div class="w-1/3">
+                            <label for="editYearInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('year') }}</label>
+                            <input type="text" name="year" id="editYearInput" inputmode="numeric" class="w-full px-3.5 py-2.5 rounded-xl input-field border text-sm font-mono transition">
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="type" id="editMediaType">
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="editFormat" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('medium') }}</label>
+                            <select name="format" id="editFormat" class="w-full px-3 py-2.5 rounded-xl input-field border text-sm transition cursor-pointer">
+                                {{ format_options() }}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="editStorage" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('storage') }}</label>
+                            <input type="text" name="storage_location" list="storageOptions" autocomplete="off" id="editStorage" class="w-full px-3.5 py-2.5 rounded-xl input-field border text-sm transition">
+                        </div>
+                    </div>
+
+                    <div id="editSeasonContainer" class="hidden">
+                        <label for="editSeason" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('season') }}</label>
+                        <input type="text" name="season" id="editSeason" class="w-full px-3.5 py-2.5 rounded-xl input-field border font-mono text-sm transition">
+                    </div>
+
+                    <div>
+                        <label for="editNote" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('notes') }}</label>
+                        <input type="text" name="note" id="editNote" class="w-full px-3.5 py-2.5 rounded-xl input-field border text-sm transition">
+                    </div>
+
+                    <div>
+                        <label for="editDescription" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('description') }}</label>
+                        <textarea name="description" id="editDescription" rows="3" class="w-full px-3.5 py-2.5 rounded-xl input-field border text-sm leading-relaxed transition"></textarea>
+                    </div>
+
+                    <div>
+                        <label for="editCoverUrl" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('cover_url_label') }}</label>
+                        <input type="text" name="cover_url" id="editCoverUrl" spellcheck="false" data-action="preview-cover" class="w-full px-3.5 py-2.5 rounded-xl input-field border text-xs font-mono transition">
+                    </div>
+
+                    <div class="border border-slate-200 dark:border-slate-700/70 rounded-xl p-3.5 bg-slate-50/80 dark:bg-slate-900/50">
+                        <label for="editResSelect" class="block text-xs font-semibold text-blue-600 dark:text-blue-400 mb-2.5">{{ _('features') }}</label>
+                        <div class="flex flex-col md:flex-row gap-3.5">
+                            <div class="w-full md:w-1/3">
+                                <select id="editResSelect" class="w-full px-3 py-2 rounded-xl input-field border text-sm font-semibold cursor-pointer">
+                                    {{ resolution_options() }}
+                                </select>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5 items-center w-full md:w-2/3" id="editTagsContainer">
+                                {{ quality_tags('edit-tag') }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="quality" id="editFinalQuality">
+                    <input type="hidden" name="tmdb_id" id="editTmdbId">
+
+                    <div class="flex justify-end gap-2.5 pt-2">
+                        <button type="button" data-action="toggle-modal" data-modal="editModal" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition">
+                            {{ _('cancel') }}
+                        </button>
+                        <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white text-sm font-semibold shadow-sm shadow-blue-600/25 transition">
+                            {{ _('save') }}
+                        </button>
+                    </div>
+                </div>
+
+                <div class="hidden lg:flex flex-col items-center justify-start bg-slate-100/80 dark:bg-slate-900/60 rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 h-fit self-start">
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-3">{{ _('preview') }}</p>
+                    <img id="editPreviewImage" alt="" src="" class="cover-img w-full rounded-lg shadow-lg object-cover aspect-[2/3] bg-slate-800">
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="bulkEditModal" role="dialog" aria-labelledby="bulkEditModalTitle" aria-hidden="true" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 modal-closed">
+        <div class="absolute inset-0 bg-slate-950/65 backdrop-blur-xs modal-overlay" data-action="toggle-modal" data-modal="bulkEditModal"></div>
+
+        <div class="surface-panel w-full max-w-lg rounded-2xl p-6 sm:p-7 shadow-2xl relative modal-content max-h-[88vh] overflow-y-auto">
+            <button type="button" data-action="toggle-modal" data-modal="bulkEditModal" class="absolute top-4 right-4 z-10 p-2 rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition" aria-label="{{ _('close') }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+
+            <h2 id="bulkEditModalTitle" class="text-lg font-bold mb-4 text-slate-900 dark:text-white pr-8">{{ _('bulk_edit_title') }}</h2>
+
+            <div class="mb-5 p-3.5 bg-blue-500/10 rounded-xl border border-blue-500/20">
+                <p class="text-sm text-slate-700 dark:text-slate-200">
+                    <span class="font-semibold text-blue-600 dark:text-blue-400 tabular-nums"><span id="bulkEditCount">0</span> {{ _('entries_selected') }}</span>
+                    <span class="block text-xs text-slate-600 dark:text-slate-400 mt-0.5">{{ _('bulk_edit_info') }}</span>
+                </p>
+            </div>
+
+            <form id="bulkEditForm" method="POST" action="/bulk_edit" class="space-y-4">
+                <input type="hidden" name="ids" id="bulkEditIds">
+
+                <div>
+                    <label for="bulkStorage" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('storage') }}</label>
+                    <input type="text" name="storage_location" list="storageOptions" autocomplete="off" id="bulkStorage" placeholder="{{ _('storage_placeholder') }}" class="w-full px-3.5 py-2.5 rounded-xl input-field border text-sm transition">
+                </div>
+
+                <div>
+                    <label for="bulkNote" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('notes') }}</label>
+                    <input type="text" name="note" id="bulkNote" placeholder="…" class="w-full px-3.5 py-2.5 rounded-xl input-field border text-sm transition">
+                </div>
+
+                <div>
+                    <label for="bulkFormat" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">{{ _('medium') }}</label>
+                    <select name="format" id="bulkFormat" class="w-full px-3 py-2.5 rounded-xl input-field border text-sm transition cursor-pointer">
+                        <option value="" id="bulkFormatMixed" hidden disabled></option>
+                        {{ format_options() }}
+                    </select>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">{{ _('bulk_edit_hint') }}</p>
+                    <div class="flex justify-end gap-2.5">
+                        <button type="button" data-action="toggle-modal" data-modal="bulkEditModal" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition">
+                            {{ _('cancel') }}
+                        </button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white text-sm font-semibold shadow-sm shadow-blue-600/25 transition">
+                            {{ _('apply_changes') }}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="confirmModal" role="alertdialog" aria-labelledby="confirmModalTitle" aria-describedby="confirmModalMessage" aria-hidden="true" class="fixed inset-0 z-[80] hidden flex items-center justify-center p-4 modal-closed">
+        <div class="absolute inset-0 bg-slate-950/70 backdrop-blur-xs modal-overlay" data-action="confirm-cancel"></div>
+        <div class="surface-panel w-full max-w-sm rounded-2xl p-6 shadow-2xl relative modal-content">
+            <h2 id="confirmModalTitle" class="text-base font-bold text-slate-900 dark:text-white mb-2">{{ _('confirm_title') }}</h2>
+            <p id="confirmModalMessage" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-6"></p>
+            <div class="flex justify-end gap-2.5">
+                <button type="button" id="confirmCancelBtn" data-action="confirm-cancel" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition">
+                    {{ _('cancel') }}
+                </button>
+                <button type="button" id="confirmOkBtn" data-action="confirm-ok" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition shadow-xs">
+                    {{ _('confirm') }}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer" aria-live="polite" aria-atomic="true" class="fixed bottom-5 right-5 z-[90] flex flex-col gap-2 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none"></div>
+
+    <script type="application/json" id="page-data">
+        {{ {'i18n': lang_texts,
+            'routes': {'librarySearch': url_for('api.api_library_search')}} | tojson }}
+    </script>
+    <script src="{{ asset('js/app.js') }}" defer></script>
+</body>
+</html>

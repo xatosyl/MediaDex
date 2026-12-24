@@ -1,0 +1,192 @@
+# MediaDex
+### Your Personal Media Library & Catalog Manager
+
+**MediaDex** is an elegant, lightweight, self-hosted web application for cataloging your digital and physical media collection.
+
+It is designed to keep track of movies and series across various offline media (hard drives, Blu-rays, DVDs). MediaDex offers a modern, visually appealing interface that uses automation to provide up-to-date covers and metadata.
+
+*[Deutsche Fassung](README-de.md)*
+
+---
+
+## 🚀 Features
+
+* **Offline-First Architecture:** No permanent internet connection required after setup (assets & database are local).
+* **Comprehensive Media Management:** Catalog movies and series across different storage locations (e.g., "HDD 01", "Shelf B", "Archive").
+* **Automatic Metadata:** Automatically fetches covers, plot summaries, cast, ratings, trailers, and release years via "The Movie Database" (TMDB) API.
+* **Visual Library:** A modern grid view with lazy loading, quality tags (4K, HDR, Dolby Atmos), title & actor search, and clickable cast pills in the detail view.
+* **Filters:** By type, medium, storage location (with the number of entries), quality, HDR, audio and year, plus a
+  view of titles stored more than once. Filters stay in the address bar, so reloads and bookmarks keep the view.
+* **User Friendly:** Support for Dark/Light Mode, List View, and a multi-language interface (English/German).
+* **Data Safety:** Integrated tools to export the library as JSON or backup the entire database.
+
+---
+
+## 🛠 Installation
+
+### Option 1: Docker (Recommended)
+
+MediaDex ships as a lightweight Alpine Linux Docker image (`linux/amd64` and `linux/arm64`) with a single persistent `/app/data` volume and automatic `SECRET_KEY` generation.
+
+```bash
+# Download compose.yaml and start MediaDex
+curl -O https://raw.githubusercontent.com/xatosyl/MediaDex/main/compose.yaml
+docker compose up -d
+```
+
+Or build the image locally from the repository:
+
+```bash
+git clone https://github.com/xatosyl/MediaDex.git
+cd MediaDex
+docker build -t mediadex .
+docker run -d --name mediadex --restart unless-stopped -p 5000:5000 -v mediadex_data:/app/data mediadex
+```
+
+Open `http://<your-server>:5000` in your browser to create your administrator account.
+
+#### Environment Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | `5000` | HTTP port inside the container |
+| `DATA_DIR` | `/app/data` | Directory for `mediadex.db`, `covers/`, `backups/`, and `.secret_key` |
+| `SECRET_KEY` | *(auto)* | Optional Flask session key; auto-generated and persisted in `DATA_DIR/.secret_key` if omitted |
+| `TRUST_PROXY` | `0` | Set to `1` only when running behind a reverse proxy |
+| `SESSION_COOKIE_SECURE` | `0` | Set to `1` when served over HTTPS |
+| `MAX_UPLOAD_MB` | `10` | Maximum backup/restore upload size in MB |
+| `TMDB_POSTER_SIZE` | `w500` | Poster size downloaded from TMDB (`w342`, `w500`, `w780`, `original`) |
+| `TZ` | `UTC` | Container timezone (e.g. `Europe/Berlin`) |
+
+---
+
+### Option 2: Debian / Ubuntu Installer (Bare-Metal / LXC)
+
+MediaDex can also be installed directly on Debian 12/13 or Ubuntu 22.04/24.04 using the included **All-in-One Installer**.
+
+### Prerequisites
+* **Operating System:** Debian 12/13 or Ubuntu 22.04/24.04 (LXC Container or VM recommended).
+* **Permissions:** Root access (or `sudo`).
+
+### Quickstart
+
+The installer ships MediaDex with it — it does not download the application. Transfer
+the **complete project folder** to the server and run the script from inside it:
+
+```bash
+# On your machine: copy the folder to the server
+scp -r MediaDex-1.12.1 root@192.168.1.100:/root/
+
+# On the server: run the installer
+ssh root@192.168.1.100
+cd /root/MediaDex-1.12.1
+./scripts/installer.sh
+```
+
+That is all. When it finishes, the installer prints your access URL
+(e.g. `http://192.168.1.100:5000`) where you create your administrator account.
+
+### What the script does
+
+1. Installs Python 3, venv, pip and `ca-certificates`.
+2. Creates the directory structure at `/opt/mediadex` and the `mediadex` service user.
+3. Sets up the virtual environment and installs the dependencies.
+4. Copies the application files.
+5. Writes `.env` with a random `SECRET_KEY` and configures the systemd service
+   for automatic startup on boot.
+6. Starts the service and **verifies that it actually responds** — if it does not,
+   the installer prints the last log lines and exits with an error.
+
+### Upgrading
+
+Run the same script again. Re-running is safe: the database, the cover images and an
+existing `.env` (and with it your `SECRET_KEY` and all sessions) are left untouched.
+
+### Changing the interface
+
+The stylesheet `app/static/css/app.css` is generated from `app/styles/app.css` by the
+Tailwind CLI and is part of the repository, so a server needs no build step. After
+changing templates or JavaScript, rebuild it:
+
+```bash
+brew install tailwindcss
+tailwindcss -i app/styles/app.css -o app/static/css/app.css --minify
+```
+
+### Troubleshooting
+
+```bash
+systemctl status mediadex          # Is the service running?
+journalctl -u mediadex -f          # Follow the log output
+```
+
+
+## ⚙️ Configuration
+
+### First Start
+
+1. Open your browser and navigate to the displayed IP address.
+2. You will be automatically redirected to the Setup Page.
+3. Create your Administrator Account.
+
+### TMDB API Key (Recommended)
+
+To use automatic detection of covers and descriptions, a free API key is required:
+1. Register an account at TheMovieDB.org.
+2. Navigate to Settings -> API to generate a key.
+3. Enter this key during setup or later in the MediaDex account settings.
+
+### Behind a reverse proxy (HTTPS)
+
+MediaDex itself speaks plain HTTP. To reach it over HTTPS, put a reverse proxy such as
+Caddy or Nginx Proxy Manager in front of it and set in `.env`:
+
+```bash
+TRUST_PROXY=1            # use the client address the proxy reports
+SESSION_COOKIE_SECURE=1  # send the session cookie over HTTPS only
+```
+
+Then restart the service. Leave `TRUST_PROXY=0` without a proxy: otherwise any client
+could forge its address and get around the login lockout.
+
+
+## 📂 System Structure
+
+The application is installed by default at /opt/mediadex. We follow a clean separation of code and data:
+```
+/opt/mediadex/
+├── README.md               # This file (German: README-de.md)
+├── LICENSE
+├── run.py                  # Entry point (starts waitress)
+├── config.py               # Configuration, reads .env
+├── .env                    # SECRET_KEY, port, limits (chmod 600)
+├── app/
+│   ├── __init__.py         # Application factory
+│   ├── models.py           # Database models and migrations
+│   ├── utils.py            # TMDB, images, auth helpers
+│   ├── routes/             # auth, views, api, system
+│   ├── templates/          # HTML templates
+│   ├── languages/          # Language files (de.json, en.json)
+│   ├── styles/             # Stylesheet source (Tailwind)
+│   └── static/             # CSS, JS and icons
+├── data/                   # DATA DIRECTORY (your data)
+│   ├── mediadex.db         # The SQLite database
+│   ├── covers/             # Downloaded cover images
+│   └── backups/            # Scratch space used during restore
+├── scripts/                # Installer
+├── docs/                   # CHANGELOG, requirements.txt
+└── venv/                   # Virtual Python environment (isolated)
+```
+
+Only `data/` (database and covers) and `.env` (session key) need to be backed up.
+
+
+## 📄 License
+
+MediaDex is released under the [Apache License 2.0](LICENSE). Copyright © 2025–2026 MediaDex Project (xatosyl).
+
+## Acknowledgement
+
+This product uses the TMDB API but is not endorsed or certified by TMDB. Covers,
+descriptions and ratings are provided by
+[The Movie Database](https://www.themoviedb.org).

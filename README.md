@@ -67,6 +67,7 @@ Or download `compose.yaml` and start MediaDex from the terminal:
 mkdir -p /opt/mediadex && cd /opt/mediadex
 curl -O https://raw.githubusercontent.com/xatosyl/MediaDex/main/compose.yaml
 docker compose up -d
+echo "MediaDex: http://$(hostname -I | awk '{print $1}'):5000"
 ```
 
 Or build the image locally from source:

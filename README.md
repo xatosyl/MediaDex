@@ -1,9 +1,13 @@
 # MediaDex
 ### Your Personal Media Library & Catalog Manager
 
-**MediaDex** is an elegant, lightweight, self-hosted web application for cataloging your digital and physical media collection.
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/xatosyl/MediaDex?color=2563eb)](https://github.com/xatosyl/MediaDex/releases)
+[![Docker](https://img.shields.io/badge/docker-amd64%20%7C%20arm64-0ea5e9.svg)](https://github.com/xatosyl/MediaDex/pkgs/container/mediadex)
 
-It is designed to keep track of movies and series across various offline media (hard drives, Blu-rays, DVDs). MediaDex offers a modern, visually appealing interface that uses automation to provide up-to-date covers and metadata.
+**MediaDex** is not a streaming server — it is a fast, lightweight, offline-first catalog (slim Alpine Docker image, SQLite, zero bloat) built specifically to keep track of movies and series stored across **external hard drives, Blu-rays, DVDs, and offline archives**.
+
+Covers, plots, cast, ratings, and trailers are fetched automatically via TMDB and stored locally, so your library stays fast and browsable even when your drives are unplugged.
 
 *[Deutsche Fassung](README-de.md)*
 

@@ -43,7 +43,7 @@ def _resolve_secret_key(data_dir):
 
 class Config:
     # Application version — single source of truth
-    APP_VERSION = "1.12.1"
+    APP_VERSION = "1.12.2"
 
     HOST = os.environ.get('HOST', '0.0.0.0')
     PORT = _read_positive_int_env('PORT', 5000)

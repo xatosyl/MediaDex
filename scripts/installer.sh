@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # =================================================================
-# MediaDex - Local System Installer (v1.12.1)
+# MediaDex - Local System Installer (v1.12.2)
 #
 # Installs MediaDex as a systemd service on Debian/Ubuntu.
 # Safe to run again on an existing installation to upgrade in place:
@@ -128,9 +128,9 @@ if [ "$MISSING_COUNT" -gt 0 ]; then
         "copy of MediaDex it is shipped in. Transfer the COMPLETE project folder" \
         "to the server and start the script from inside it:" \
         "" \
-        "    scp -r MediaDex-1.12.1 root@<server>:/root/" \
+        "    scp -r MediaDex-1.12.2 root@<server>:/root/" \
         "    ssh root@<server>" \
-        "    cd /root/MediaDex-1.12.1 && ./scripts/installer.sh"
+        "    cd /root/MediaDex-1.12.2 && ./scripts/installer.sh"
 fi
 
 if [ -f "$INSTALL_DIR/config.py" ]; then

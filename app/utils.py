@@ -12,7 +12,7 @@ import socket
 import re
 import unicodedata
 from functools import wraps
-from flask import request, session, redirect, url_for, flash, current_app
+from flask import request, session, redirect, url_for, flash, current_app, has_request_context
 
 _lang_cache = {}
 _thread_local = threading.local()
@@ -30,7 +30,8 @@ def _http_session():
 
 def get_locale():
     if 'lang' not in session:
-        session['lang'] = 'de'
+        detected = request.accept_languages.best_match(['de', 'en']) if has_request_context() else None
+        session['lang'] = detected or 'en'
     return session['lang']
 
 

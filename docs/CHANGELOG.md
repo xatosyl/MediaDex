@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.12.2
+
+### Changed
+
+* **Automatic browser language detection.** New sessions now pick German or English from
+  the browser's `Accept-Language` header (falling back to English instead of hardcoding
+  German).
+
 ## 1.12.1
 
 ### Added

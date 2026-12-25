@@ -28,13 +28,48 @@ It is designed to keep track of movies and series across various offline media (
 
 MediaDex ships as a lightweight Alpine Linux Docker image (`linux/amd64` and `linux/arm64`) with a single persistent `/app/data` volume and automatic `SECRET_KEY` generation.
 
+**Requirements:** Docker Engine with Docker Compose v2.
+
+<details>
+<summary>First time setting up Docker on a fresh Debian / Ubuntu server?</summary>
+
+> **Proxmox LXC note:** Enable **Nesting** under *Options → Features* before installing Docker inside an LXC container.
+
 ```bash
-# Download compose.yaml and start MediaDex
+apt update && apt install -y curl
+curl -fsSL https://get.docker.com | sh
+```
+
+</details>
+
+Create a `compose.yaml` (or paste it directly into Portainer / Dockge):
+
+```yaml
+services:
+  mediadex:
+    image: ghcr.io/xatosyl/mediadex:latest
+    container_name: mediadex
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    volumes:
+      - mediadex_data:/app/data
+    environment:
+      TZ: Europe/Berlin
+
+volumes:
+  mediadex_data:
+```
+
+Or download `compose.yaml` and start MediaDex from the terminal:
+
+```bash
+mkdir -p /opt/mediadex && cd /opt/mediadex
 curl -O https://raw.githubusercontent.com/xatosyl/MediaDex/main/compose.yaml
 docker compose up -d
 ```
 
-Or build the image locally from the repository:
+Or build the image locally from source:
 
 ```bash
 git clone https://github.com/xatosyl/MediaDex.git
@@ -60,27 +95,20 @@ Open `http://<your-server>:5000` in your browser to create your administrator ac
 
 ---
 
-### Option 2: Debian / Ubuntu Installer (Bare-Metal / LXC)
+### Option 2: Debian / Ubuntu Installer (Bare-Metal / LXC without Docker)
 
-MediaDex can also be installed directly on Debian 12/13 or Ubuntu 22.04/24.04 using the included **All-in-One Installer**.
+MediaDex can also be installed directly on Debian 12/13 or Ubuntu 22.04/24.04 using the included **All-in-One Installer** (ideal for lightweight LXC containers without Docker).
 
-### Prerequisites
+#### Prerequisites
 * **Operating System:** Debian 12/13 or Ubuntu 22.04/24.04 (LXC Container or VM recommended).
 * **Permissions:** Root access (or `sudo`).
 
-### Quickstart
-
-The installer ships MediaDex with it — it does not download the application. Transfer
-the **complete project folder** to the server and run the script from inside it:
+#### Quickstart
 
 ```bash
-# On your machine: copy the folder to the server
-scp -r MediaDex-1.12.1 root@192.168.1.100:/root/
-
-# On the server: run the installer
-ssh root@192.168.1.100
-cd /root/MediaDex-1.12.1
-./scripts/installer.sh
+apt update && apt install -y git
+git clone https://github.com/xatosyl/MediaDex.git
+cd MediaDex && ./scripts/installer.sh
 ```
 
 That is all. When it finishes, the installer prints your access URL

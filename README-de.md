@@ -11,6 +11,8 @@ Cover, Inhaltsangaben, Schauspieler, Bewertungen und Trailer werden automatisch 
 
 *[English version](README.md)*
 
+![MediaDex Kachelansicht](docs/screenshots/grid.jpg)
+
 ---
 
 ## 🚀 Funktionen
@@ -23,6 +25,21 @@ Cover, Inhaltsangaben, Schauspieler, Bewertungen und Trailer werden automatisch 
   mehrfach vorhandener Titel. Die Filter stehen in der Adresszeile, Neuladen und Lesezeichen behalten die Ansicht.
 * **Benutzerfreundlich:** Unterstützung für Dark/Light Mode, Listenansicht und mehrsprachige Oberfläche (Deutsch/Englisch).
 * **Datensicherheit:** Integrierte Werkzeuge zum Exportieren der Bibliothek als JSON oder zur Sicherung der gesamten Datenbank.
+
+---
+
+## 📸 Screenshots
+
+| Detailansicht & klickbare Schauspieler | Listenansicht |
+|---|---|
+| ![Detailansicht](docs/screenshots/detail.jpg) | ![Listenansicht](docs/screenshots/list.jpg) |
+
+<details>
+<summary>Weitere Screenshots: Neuer Eintrag (TMDB Auto-Fill)</summary>
+
+![Neuer Eintrag](docs/screenshots/add.jpg)
+
+</details>
 
 ---
 

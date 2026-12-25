@@ -11,6 +11,8 @@ Covers, plots, cast, ratings, and trailers are fetched automatically via TMDB an
 
 *[Deutsche Fassung](README-de.md)*
 
+![MediaDex Library Grid View](docs/screenshots/grid.jpg)
+
 ---
 
 ## 🚀 Features
@@ -23,6 +25,21 @@ Covers, plots, cast, ratings, and trailers are fetched automatically via TMDB an
   view of titles stored more than once. Filters stay in the address bar, so reloads and bookmarks keep the view.
 * **User Friendly:** Support for Dark/Light Mode, List View, and a multi-language interface (English/German).
 * **Data Safety:** Integrated tools to export the library as JSON or backup the entire database.
+
+---
+
+## 📸 Screenshots
+
+| Detail View & Clickable Cast | List View |
+|---|---|
+| ![Detail View](docs/screenshots/detail.jpg) | ![List View](docs/screenshots/list.jpg) |
+
+<details>
+<summary>More screenshots: Add Entry Modal (TMDB Auto-Fill)</summary>
+
+![Add Entry Modal](docs/screenshots/add.jpg)
+
+</details>
 
 ---
 

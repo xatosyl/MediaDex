@@ -81,6 +81,17 @@ docker run -d --name mediadex --restart unless-stopped -p 5000:5000 -v mediadex_
 
 Open `http://<your-server>:5000` in your browser to create your administrator account.
 
+#### Managing & Updating
+
+Run these commands inside your MediaDex compose directory (e.g. `/opt/mediadex`):
+
+```bash
+docker compose ps                            # Status & health check
+docker compose logs -f                       # Follow container logs
+docker compose restart                       # Restart container
+docker compose pull && docker compose up -d  # Update to the latest version
+```
+
 #### Environment Variables
 
 | Variable | Default | Description |
@@ -212,7 +223,7 @@ Only `data/` (database and covers) and `.env` (session key) need to be backed up
 
 ## 📄 License
 
-MediaDex is released under the [Apache License 2.0](LICENSE). Copyright © 2025–2026 MediaDex Project (xatosyl).
+MediaDex is released under the [Apache License 2.0](LICENSE). Copyright © 2025–2026 MediaDex Project.
 
 ## Acknowledgement
 

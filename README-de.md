@@ -81,6 +81,17 @@ docker run -d --name mediadex --restart unless-stopped -p 5000:5000 -v mediadex_
 
 Danach `http://<server-ip>:5000` im Browser öffnen und das Administrator-Konto anlegen.
 
+#### Verwaltung & Updates
+
+Im MediaDex-Compose-Ordner (z. B. `/opt/mediadex`) ausführen:
+
+```bash
+docker compose ps                            # Status & Healthcheck prüfen
+docker compose logs -f                       # Live-Logs mitlesen
+docker compose restart                       # Container neu starten
+docker compose pull && docker compose up -d  # Auf die neueste Version aktualisieren
+```
+
 #### Umgebungsvariablen
 
 | Variable | Standard | Beschreibung |
